@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mimi's Tree 🌸</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -44,10 +45,16 @@ button:disabled{opacity:.5}
  padding:16px;margin:12px 0;overflow-wrap:anywhere
 }
 .letter small{color:#a17c9d}
-.hidden{display:none}
+.hidden{display:none!important}
+.linkButton{
+ background:none;border:0;color:#a66c9b;
+ text-decoration:underline;padding:8px;
+ font-size:14px;cursor:pointer
+}
 footer{margin:30px 0;color:#a58ca7;font-size:13px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -63,13 +70,16 @@ footer{margin:30px 0;color:#a58ca7;font-size:13px}
 
 <form id="letterForm">
 <input id="senderName" type="text" placeholder="اسمك الجميل (اختياري)">
+
 <label style="display:block;margin:12px">
 <input id="anonymous" type="checkbox" style="width:auto">
 أريد إرسال الرسالة دون ذكر اسمي 🌷
 </label>
+
 <textarea id="message" placeholder="اكتبي رسالتك هنا..." required></textarea>
 <button id="sendButton" type="submit">اتركي رسالتك 🤍</button>
 </form>
+
 <div id="sendStatus" class="status"></div>
 </section>
 
@@ -81,6 +91,24 @@ footer{margin:30px 0;color:#a58ca7;font-size:13px}
 <input id="email" type="email" placeholder="بريدك الإلكتروني">
 <input id="password" type="password" placeholder="كلمة المرور">
 <button id="loginButton">دخول إلى رسائلي 🌸</button>
+<br>
+<button class="linkButton" id="forgotButton">نسيت كلمة المرور؟</button>
+</div>
+
+<div id="forgotArea" class="hidden">
+<h2>استعادة كلمة المرور 🌷</h2>
+<p>أدخلي بريدك الإلكتروني لنرسل لك رابط الاستعادة.</p>
+<input id="forgotEmail" type="email" placeholder="بريدك الإلكتروني">
+<button id="sendResetButton">إرسال رابط الاستعادة</button>
+<button class="linkButton" id="backToLoginButton">العودة لتسجيل الدخول</button>
+</div>
+
+<div id="recoveryArea" class="hidden">
+<h2>اختاري كلمة مرور جديدة 🤍</h2>
+<p>اكتبي كلمة المرور الجديدة مرتين.</p>
+<input id="newPassword" type="password" placeholder="كلمة المرور الجديدة">
+<input id="confirmPassword" type="password" placeholder="أعيدي كتابة كلمة المرور">
+<button id="savePasswordButton">حفظ كلمة المرور الجديدة</button>
 </div>
 
 <div id="privateArea" class="hidden">
@@ -89,6 +117,7 @@ footer{margin:30px 0;color:#a58ca7;font-size:13px}
 <div id="lettersList"></div>
 <button class="secondary" id="logoutButton">تسجيل الخروج</button>
 </div>
+
 <div id="privateStatus" class="status"></div>
 </section>
 
@@ -96,7 +125,6 @@ footer{margin:30px 0;color:#a58ca7;font-size:13px}
 
 <script>
 const SUPABASE_URL = 'https://heazpojoekdxipggohrj.supabase.co';
-
 const SUPABASE_KEY = 'sb_publishable_8brdCXEwAp8nqgGjoLaJKw_eNOi0yTp';
 
 const db = window.supabase.createClient(
@@ -104,20 +132,34 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-const form = document.getElementById('letterForm');
-const sendButton = document.getElementById('sendButton');
-const sendStatus = document.getElementById('sendStatus');
-const loginArea = document.getElementById('loginArea');
-const privateArea = document.getElementById('privateArea');
-const privateStatus = document.getElementById('privateStatus');
-const lettersList = document.getElementById('lettersList');
+const $ = id => document.getElementById(id);
 
+const form = $('letterForm');
+const sendButton = $('sendButton');
+const sendStatus = $('sendStatus');
+const loginArea = $('loginArea');
+const forgotArea = $('forgotArea');
+const recoveryArea = $('recoveryArea');
+const privateArea = $('privateArea');
+const privateStatus = $('privateStatus');
+const lettersList = $('lettersList');
+
+let recoveryMode = false;
+
+function showArea(area) {
+  [loginArea, forgotArea, recoveryArea, privateArea]
+    .forEach(el => el.classList.add('hidden'));
+
+  if (area) area.classList.remove('hidden');
+}
+
+// إرسال رسالة
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
-  const message = document.getElementById('message').value.trim();
-  const anonymous = document.getElementById('anonymous').checked;
-  const senderName = document.getElementById('senderName').value.trim();
+  const message = $('message').value.trim();
+  const anonymous = $('anonymous').checked;
+  const senderName = $('senderName').value.trim();
 
   if (!message) {
     sendStatus.textContent = 'اكتبي رسالتك أولًا 🤍';
@@ -127,23 +169,26 @@ form.addEventListener('submit', async (e) => {
   sendButton.disabled = true;
   sendStatus.textContent = 'جاري إرسال رسالتك... 🌸';
 
-  const { error } = await db.from('letters').insert([{
-    sender_name: anonymous ? 'مجهولة' : (senderName || 'صديقة'),
-    is_anonymous: anonymous,
-    message: message
-  }]);
+  try {
+    const { error } = await db.from('letters').insert([{
+      sender_name: anonymous ? 'مجهولة' : (senderName || 'صديقة'),
+      is_anonymous: anonymous,
+      message: message
+    }]);
 
-  sendButton.disabled = false;
+    if (error) throw error;
 
-  if (error) {
-    sendStatus.textContent =
-      'تعذر الإرسال: ' + error.message + ' (' + error.code + ')';
-  } else {
     sendStatus.textContent = 'وصلت رسالتك إلى الشجرة بنجاح! 🌸🤍';
     form.reset();
+
+  } catch (error) {
+    sendStatus.textContent = 'تعذر الإرسال: ' + error.message;
+  } finally {
+    sendButton.disabled = false;
   }
 });
 
+// تحميل الرسائل الخاصة
 async function loadLetters() {
   privateStatus.textContent = 'جاري تحميل رسائلك...';
 
@@ -158,13 +203,15 @@ async function loadLetters() {
   }
 
   privateStatus.textContent = '';
-  document.getElementById('letterCount').textContent =
+
+  $('letterCount').textContent =
     'لديكِ ' + data.length + ' رسالة جميلة 🤍';
 
   lettersList.innerHTML = '';
 
-  if (data.length === 0) {
-    lettersList.textContent = 'لم تصلك رسائل بعد، ستزهر الشجرة قريبًا 🌷';
+  if (!data.length) {
+    lettersList.textContent =
+      'لم تصلك رسائل بعد، ستزهر الشجرة قريبًا 🌷';
     return;
   }
 
@@ -190,23 +237,30 @@ async function loadLetters() {
   });
 }
 
+// تحديث حالة تسجيل الدخول
 async function updateSession(session) {
+  if (recoveryMode) return;
+
   if (session) {
-    loginArea.classList.add('hidden');
-    privateArea.classList.remove('hidden');
+    showArea(privateArea);
     await loadLetters();
   } else {
-    loginArea.classList.remove('hidden');
-    privateArea.classList.add('hidden');
+    showArea(loginArea);
     lettersList.innerHTML = '';
-    document.getElementById('letterCount').textContent = '';
+    $('letterCount').textContent = '';
     privateStatus.textContent = '';
   }
 }
 
-document.getElementById('loginButton').addEventListener('click', async () => {
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
+// تسجيل الدخول
+$('loginButton').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  if (!email || !password) {
+    privateStatus.textContent = 'أدخلي البريد وكلمة المرور أولًا.';
+    return;
+  }
 
   privateStatus.textContent = 'جاري تسجيل الدخول...';
 
@@ -220,10 +274,113 @@ document.getElementById('loginButton').addEventListener('click', async () => {
     return;
   }
 
+  recoveryMode = false;
   await updateSession(data.session);
 });
 
-document.getElementById('logoutButton').addEventListener('click', async () => {
+// إظهار استعادة كلمة المرور
+$('forgotButton').addEventListener('click', () => {
+  $('forgotEmail').value = $('email').value.trim();
+  privateStatus.textContent = '';
+  showArea(forgotArea);
+});
+
+$('backToLoginButton').addEventListener('click', () => {
+  privateStatus.textContent = '';
+  showArea(loginArea);
+});
+
+// إرسال رابط استعادة كلمة المرور
+$('sendResetButton').addEventListener('click', async () => {
+  const email = $('forgotEmail').value.trim();
+
+  if (!email) {
+    privateStatus.textContent = 'اكتبي بريدك الإلكتروني أولًا.';
+    return;
+  }
+
+  $('sendResetButton').disabled = true;
+  privateStatus.textContent = 'جاري إرسال رابط الاستعادة...';
+
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+
+    const { error } = await db.auth.resetPasswordForEmail(email, {
+      redirectTo: redirectTo
+    });
+
+    if (error) throw error;
+
+    privateStatus.textContent =
+      'إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور. تفقدي بريدك 🤍';
+
+  } catch (error) {
+    privateStatus.textContent = 'تعذر إرسال الرابط: ' + error.message;
+  } finally {
+    $('sendResetButton').disabled = false;
+  }
+});
+
+// اكتشاف وضع استعادة كلمة المرور
+function enterRecoveryMode() {
+  recoveryMode = true;
+  showArea(recoveryArea);
+  privateStatus.textContent = 'أدخلي كلمة المرور الجديدة 🤍';
+}
+
+// حفظ كلمة المرور الجديدة
+$('savePasswordButton').addEventListener('click', async () => {
+  const password = $('newPassword').value;
+  const confirmPassword = $('confirmPassword').value;
+
+  if (!password || !confirmPassword) {
+    privateStatus.textContent = 'املئي الخانتين أولًا.';
+    return;
+  }
+
+  if (password.length < 6) {
+    privateStatus.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    privateStatus.textContent = 'كلمتا المرور غير متطابقتين.';
+    return;
+  }
+
+  $('savePasswordButton').disabled = true;
+  privateStatus.textContent = 'جاري حفظ كلمة المرور...';
+
+  try {
+    const { error } = await db.auth.updateUser({
+      password: password
+    });
+
+    if (error) throw error;
+
+    recoveryMode = false;
+
+    await db.auth.signOut();
+
+    $('newPassword').value = '';
+    $('confirmPassword').value = '';
+    $('password').value = '';
+
+    showArea(loginArea);
+
+    privateStatus.textContent =
+      'تم تغيير كلمة المرور بنجاح! سجّلي الدخول بكلمة المرور الجديدة 🤍';
+
+  } catch (error) {
+    privateStatus.textContent =
+      'تعذر تغيير كلمة المرور: ' + error.message;
+  } finally {
+    $('savePasswordButton').disabled = false;
+  }
+});
+
+// تسجيل الخروج
+$('logoutButton').addEventListener('click', async () => {
   const { error } = await db.auth.signOut();
 
   if (error) {
@@ -231,16 +388,50 @@ document.getElementById('logoutButton').addEventListener('click', async () => {
     return;
   }
 
+  recoveryMode = false;
   await updateSession(null);
 });
 
-db.auth.onAuthStateChange((_event, session) => {
-  updateSession(session);
+// استقبال أحداث المصادقة
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    enterRecoveryMode();
+    return;
+  }
+
+  if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+    if (!recoveryMode) {
+      setTimeout(() => updateSession(session), 0);
+    }
+  }
+
+  if (event === 'SIGNED_OUT') {
+    recoveryMode = false;
+    showArea(loginArea);
+  }
 });
 
-db.auth.getSession().then(({ data }) => {
-  updateSession(data.session);
+// التحقق من رابط الاستعادة عند فتح الموقع
+const hashParams = new URLSearchParams(
+  window.location.hash.substring(1)
+);
+
+if (hashParams.get('type') === 'recovery') {
+  enterRecoveryMode();
+}
+
+// استعادة الجلسة
+db.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    privateStatus.textContent = 'تعذر التحقق من الجلسة: ' + error.message;
+    return;
+  }
+
+  if (!recoveryMode) {
+    updateSession(data.session);
+  }
 });
 </script>
+
 </body>
 </html>
