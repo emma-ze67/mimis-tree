@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mimi's Tree 🌸</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --pink:#f5c5d8;
+  --rose:#d98bab;
+  --lavender:#c9b8e8;
+  --cream:#fff9fc;
+  --ink:#76566d;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  min-height:100vh;
+  font-family:'Cairo',sans-serif;
+  color:var(--ink);
+  background:linear-gradient(145deg,#fff5fa,#f6edff,#fff8f4);
+  overflow-x:hidden;
+}
+header {
+  text-align:center;
+  padding:28px 15px 5px;
+}
+.logo {
+  font-family:'Playfair Display',serif;
+  font-size:36px;
+  color:#bd789b;
+}
+.subtitle {font-size:13px;color:#a783a4}
+main {max-width:760px;margin:auto;padding:15px}
+.hero {
+  text-align:center;
+  padding:20px 12px;
+}
+.hero h1 {font-size:25px;margin:8px}
+.hero p {font-size:14px;color:#987d99}
+.tree {
+  position:relative;
+  margin:10px auto 25px;
+  width:min(100%,430px);
+  height:390px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.tree img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 10px 18px #d9b5d855);
+}
+.tree-fallback {
+  font-size:150px;
+  text-align:center;
+  filter:drop-shadow(0 8px 15px #d9b5d8);
+}
+.card {
+  background:#ffffffc9;
+  border:1px solid #f1d9e8;
+  border-radius:25px;
+  padding:23px;
+  margin:18px 0;
+  box-shadow:0 10px 35px #d8b5d51c;
+  backdrop-filter:blur(10px);
+}
+h2 {font-size:20px;text-align:center;color:#b4779b}
+label {display:block;margin:12px 0 6px;font-size:14px}
+input,textarea {
+  width:100%;
+  border:1px solid #ead5e5;
+  background:#fffafd;
+  border-radius:13px;
+  padding:13px;
+  font:inherit;
+  color:var(--ink);
+  outline:none;
+}
+textarea {min-height:120px;resize:vertical}
+input:focus,textarea:focus {border-color:#ce91b1}
+button {
+  border:0;
+  border-radius:30px;
+  padding:12px 22px;
+  background:linear-gradient(120deg,#d99bb9,#b9a6df);
+  color:white;
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+}
+button:disabled {opacity:.6}
+.submit {width:100%;margin-top:17px}
+.anonymous {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-top:14px;
+  font-size:14px;
+}
+.anonymous input {width:18px;height:18px}
+.message {
+  text-align:center;
+  font-size:14px;
+  margin-top:12px;
+  min-height:24px;
+}
+.hidden {display:none!important}
+footer {
+  text-align:center;
+  padding:30px 12px;
+  color:#aa8ba7;
+  font-size:12px;
+}
+.owner-link {
+  display:block;
+  margin:10px auto;
+  background:transparent;
+  color:#b28aa9;
+  font-size:12px;
+  padding:8px;
+}
+.letter {
+  background:#fff8fc;
+  border:1px solid #efd9e8;
+  border-radius:17px;
+  padding:16px;
+  margin:12px 0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.letter small {color:#a98ba5}
+#ownerPanel {margin-top:25px}
+.sparkle {
+  position:fixed;
+  pointer-events:none;
+  color:#e5b5d4;
+  animation:float 6s ease-in-out infinite;
+  opacity:.6;
+}
+@keyframes float {
+  0%,100% {transform:translateY(0) rotate(0)}
+  50% {transform:translateY(-20px) rotate(15deg)}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">Mimi's Tree</div>
+  <div class="subtitle">A little place where love leaves a memory ✨</div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>مرحبًا بكِ في شجرتي الصغيرة 🌸</h1>
+    <p>اتركي هنا كلمة جميلة، ذكرى، أو شيئًا تتمنين أن يبقى.</p>
+  </section>
+
+  <div class="tree">
+    <div class="tree-fallback" aria-label="شجرة وردية">🌸🌳🌸</div>
+  </div>
+
+  <section class="card" id="sendSection">
+    <h2>اتركي رسالتكِ على الشجرة 💌</h2>
+    <form id="letterForm">
+      <label for="sender">اسمكِ</label>
+      <input id="sender" maxlength="60" placeholder="ما اسمكِ الجميل؟">
+
+      <label class="anonymous">
+        <input type="checkbox" id="anonymous">
+        أريد إرسال الرسالة دون ذكر اسمي
+      </label>
+
+      <label for="message">رسالتكِ</label>
+      <textarea id="message" maxlength="2000" required
+        placeholder="اكتبي ما يمليه عليكِ قلبكِ..."></textarea>
+
+      <button class="submit" id="sendButton" type="submit">
+        أعلّقي رسالتكِ على الشجرة 🌷
+      </button>
+      <div class="message" id="sendStatus" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <button class="owner-link" id="ownerToggle">
+    🌙 مساحة Mimi الخاصة
+  </button>
+
+  <section class="card hidden" id="ownerPanel">
+    <h2>مرحبًا بكِ في مساحتكِ الخاصة 🤍</h2>
+
+    <div id="loginArea">
+      <p style="text-align:center;font-size:13px">
+        سجّلي الدخول بحسابكِ الخاص لقراءة الرسائل.
+      </p>
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" autocomplete="username">
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button class="submit" id="loginButton">دخول إلى شجرتي</button>
+    </div>
+
+    <div id="inboxArea" class="hidden">
+      <p style="text-align:center">كل هذه الكلمات محفوظة لكِ 💗</p>
+      <button id="refreshButton">تحديث الرسائل</button>
+      <button id="logoutButton" style="background:#bca9c9">تسجيل الخروج</button>
+      <div id="lettersList"></div>
+    </div>
+
+    <div class="message" id="ownerStatus" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer>
+  Made with love, just for the memories 🌸
+  <br>Mimi's Tree © 2026
+</footer>
+
+<script>
+const SUPABASE_URL = 'https://heazpojoekdxipggohrj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_8brdCXEwAp8nqgGjoLaJKw_eNOi0yTp';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const form = document.getElementById('letterForm');
+const anonymous = document.getElementById('anonymous');
+const sender = document.getElementById('sender');
+const sendButton = document.getElementById('sendButton');
+
+anonymous.addEventListener('change', () => {
+  sender.disabled = anonymous.checked;
+  sender.required = !anonymous.checked;
+  sender.value = anonymous.checked ? '' : sender.value;
+});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const message = document.getElementById('message').value.trim();
+  const isAnonymous = anonymous.checked;
+  const name = sender.value.trim();
+
+  const status = document.getElementById('sendStatus');
+
+  if (!message || (!isAnonymous && !name)) {
+    status.textContent = 'يرجى كتابة الاسم والرسالة، أو اختيار الإرسال المجهول.';
+    return;
+  }
+
+  sendButton.disabled = true;
+  status.textContent = 'نحفظ رسالتكِ بكل حب... 💗';
+
+  const { error } = await db.from('letters').insert([{
+    sender_name: isAnonymous ? 'مجهولة' : name,
+    is_anonymous: isAnonymous,
+    message: message
+  }]);
+
+  sendButton.disabled = false;
+
+  if (error) {
+    status.textContent = 'لم نتمكن من إرسال الرسالة. حاولي مرة أخرى.';
+    console.error(error);
+    return;
+  }
+
+  status.textContent = 'وصلت رسالتكِ إلى الشجرة! شكرًا لكِ 🌸';
+  form.reset();
+  sender.disabled = false;
+  sender.required = false;
+});
+
+const ownerPanel = document.getElementById('ownerPanel');
+const loginArea = document.getElementById('loginArea');
+const inboxArea = document.getElementById('inboxArea');
+const ownerStatus = document.getElementById('ownerStatus');
+
+document.getElementById('ownerToggle').addEventListener('click', async () => {
+  ownerPanel.classList.toggle('hidden');
+
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    showInbox();
+  }
+});
+
+document.getElementById('loginButton').addEventListener('click', async () => {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  ownerStatus.textContent = 'جارٍ تسجيل الدخول...';
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    ownerStatus.textContent = 'تعذّر تسجيل الدخول. تحققي من البريد وكلمة المرور.';
+    return;
+  }
+
+  ownerStatus.textContent = '';
+  showInbox();
+});
+
+async function showInbox() {
+  loginArea.classList.add('hidden');
+  inboxArea.classList.remove('hidden');
+  await loadLetters();
+}
+
+async function loadLetters() {
+  const list = document.getElementById('lettersList');
+  list.innerHTML = '<p>نفتح رسائلكِ... 💌</p>';
+
+  const { data, error } = await db
+    .from('letters')
+    .select('id, sender_name, is_anonymous, message, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    list.textContent = 'لم نتمكن من تحميل الرسائل. تحققي من تسجيل الدخول والصلاحيات.';
+    console.error(error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.innerHTML = '<p style="text-align:center">لم تصل رسائل بعد، ستزهر الشجرة قريبًا 🌸</p>';
+    return;
+  }
+
+  list.innerHTML = '';
+
+  data.forEach(letter => {
+    const card = document.createElement('article');
+    card.className = 'letter';
+
+    const heading = document.createElement('strong');
+    heading.textContent = letter.is_anonymous
+      ? 'رسالة مجهولة 💌'
+      : 'من: ' + (letter.sender_name || 'صديقة');
+
+    const content = document.createElement('p');
+    content.textContent = letter.message;
+
+    const date = document.createElement('small');
+    date.textContent = new Date(letter.created_at).toLocaleString('ar');
+
+    card.append(heading, content, date);
+    list.appendChild(card);
+  });
+}
+
+document.getElementById('refreshButton').addEventListener('click', loadLetters);
+
+document.getElementById('logoutButton').addEventListener('click', async () => {
+  await db.auth.signOut();
+  inboxArea.classList.add('hidden');
+  loginArea.classList.remove('hidden');
+  ownerStatus.textContent = 'تم تسجيل الخروج.';
+});
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') {
+    inboxArea.classList.add('hidden');
+    loginArea.classList.remove('hidden');
+  }
+});
+</script>
+</body>
+</html>
